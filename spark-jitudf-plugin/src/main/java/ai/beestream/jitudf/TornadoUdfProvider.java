@@ -169,6 +169,15 @@ public final class TornadoUdfProvider {
                 return cudfTransformUdf(name, resolvedUdf, eligibility, key);
             }
 
+            // The floating-point opt-in belongs to the query's contract, not to a backend: the cudf
+            // paths check it in cudfTransformUdf and listReductionUdf, and this one must as well.
+            // TornadoVM's CUDA backend contracts a*b+c into fma, which is the difference the switch
+            // exists to gate.
+            String semantics = SparkSemantics.refusalFor(eligibility.outputKind(), eligibility.inputs(), eligibility.usesFloatingPoint());
+            if (semantics != null) {
+                return refuse(name, semantics);
+            }
+
             ParallelKernelGenerator.Generated generated = CompilePhases.time(CompilePhases.Phase.GENERATE,
                     () -> ParallelKernelGenerator.generate(resolvedUdf, eligibility.inputs(), eligibility.outputKind()));
             // The generated class is loaded and verified here, on the driver, before this
