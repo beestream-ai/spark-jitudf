@@ -70,8 +70,20 @@ final class ProviderHarness {
     }
 
     static <T> T withSettings(boolean incompatibleOps, Supplier<T> body) {
+        return withSettings(TornadoUdfProvider.BACKEND_CUDF_TRANSFORM, incompatibleOps, body);
+    }
+
+    /** As {@link #cudf}, with the backend chosen by the caller. */
+    static Outcome compile(String backend, Object function, DataType[] inputs, DataType output, boolean nullable, String name, boolean incompatibleOps) {
+        return withSettings(backend, incompatibleOps, () -> {
+            Object udf = TornadoUdfProvider.tryCompile(function, inputs, output, nullable, true, name, new String[] { "LOOP" }, "probe");
+            return new Outcome(udf, TornadoUdfProvider.decisions().get(name));
+        });
+    }
+
+    static <T> T withSettings(String backend, boolean incompatibleOps, Supplier<T> body) {
         String previous = System.getProperty("tornado.spark.backend");
-        System.setProperty("tornado.spark.backend", TornadoUdfProvider.BACKEND_CUDF_TRANSFORM);
+        System.setProperty("tornado.spark.backend", backend);
         org.apache.spark.sql.internal.SQLConf conf = org.apache.spark.sql.internal.SQLConf.get();
         String previousOps = conf.getConfString(SparkSemantics.INCOMPATIBLE_OPS, null);
         conf.setConfString(SparkSemantics.INCOMPATIBLE_OPS, Boolean.toString(incompatibleOps));

@@ -270,6 +270,9 @@ public final class MovieSimilarityApp {
                     .config("spark.eventLog.dir", new java.io.File(eventLog).toURI().toString())
                     .config("spark.eventLog.compress", "false");
         }
+        // Cosine similarity is floating point: on the GPU it may differ from the JVM in the last ulp,
+        // which RAPIDS allows only behind this switch, and the provider requires it to be set explicitly.
+        b = b.config("spark.rapids.sql.incompatibleOps.enabled", "true");
         SparkSession spark = b.getOrCreate();
         spark.sparkContext().setLogLevel("WARN");
         // The same UDF object in every JVM-UDF configuration. Nothing about it changes between

@@ -175,6 +175,9 @@ public final class Benchmark {
                 .config("spark.rapids.memory.gpu.maxAllocFraction", "0.6") //
                 .config("spark.rapids.memory.gpu.reserve", "805306368") //
                 .config("spark.rapids.sql.batchSizeBytes", String.valueOf(batchSizeBytes)) //
+                // These floating-point UDFs may differ from the JVM in the last ulp on the GPU, which
+                // RAPIDS allows only behind this switch; the provider requires it to be set explicitly.
+                .config("spark.rapids.sql.incompatibleOps.enabled", "true") //
                 .config("spark.sql.shuffle.partitions", "2") //
                 .getOrCreate();
         spark.sparkContext().setLogLevel("WARN");

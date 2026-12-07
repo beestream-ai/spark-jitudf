@@ -53,6 +53,10 @@ public final class IntegrationTest {
         int rows = args.length > 0 ? Integer.parseInt(args[0]) : 200_000;
 
         SparkSession spark = session(rows);
+        // These floating-point UDFs may differ from the JVM in the last ulp on the GPU, which RAPIDS
+        // allows only behind this switch, and the provider requires it to be set explicitly. Set
+        // here, not in session(), which other programs share and which must keep the default.
+        spark.conf().set("spark.rapids.sql.incompatibleOps.enabled", "true");
         try {
             runCase(spark, "W1-math-three-columns", "tornado_math", true);
             runCase(spark, "W2-counted-loop", "tornado_loop", true);
