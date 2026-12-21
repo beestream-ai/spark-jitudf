@@ -32,4 +32,8 @@ export BENCH_JAR=${BENCH_JAR:-$ROOT/spark-jitudf-bench/target/spark-jitudf-bench
 
 # NVIDIA's native cosine-similarity UDF, the B3 baseline. Built by scripts/build-native-udf.sh
 # in spark-jitudf-benchmarking; set this if you have one, and the 'native' mode can use it.
-export NATIVE_UDF_JAR=${NATIVE_UDF_JAR:-$TP/native-udf/nvidia-udf-examples.jar}
+# A fresh checkout has no native baseline. Passing its absent jar to spark-submit
+# produces an ERROR for every non-native job, even when all checks pass.
+if [[ ! -v NATIVE_UDF_JAR && -f "$TP/native-udf/nvidia-udf-examples.jar" ]]; then
+  export NATIVE_UDF_JAR="$TP/native-udf/nvidia-udf-examples.jar"
+fi
